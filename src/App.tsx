@@ -100,7 +100,7 @@ export default function App() {
       {/* HERO / LOGOS */}
       <section className={`hero reveal ${hero.visible ? 'is-visible' : ''}`} ref={hero.ref}>
         <div className="hero-bg" aria-hidden="true">
-          <img src="/bg-banner.webp" alt="" className="hero-bg-img" />
+          <img src="/bg-banner.png" alt="" className="hero-bg-img" />
           <div className="hero-bg-overlay" />
         </div>
         <div className="hero-inner">
@@ -143,14 +143,12 @@ export default function App() {
             <span className="hero-rule-line" />
           </div>
 
-          <p
-            className={`hero-description reveal ${about.visible ? 'is-visible' : ''}`}
-            ref={about.ref}
-            style={{ ['--reveal-delay' as string]: '0.15s' }}
-          >
-            Gestión integral de <strong>planeación</strong>, <strong>seguimiento</strong> y
-            {' '}<strong>difusión</strong> de información del Comité de Cafeteros del Cauca y sus comités municipales.
-          </p>
+                    <div className={`hero-description-wrap reveal ${about.visible ? 'is-visible' : ''}`} ref={about.ref} style={{ ['--reveal-delay' as string]: '0.15s' }}>
+            <p className="hero-description">
+              Gestión integral de <strong>planeación</strong>, <strong>seguimiento</strong> y{' '}
+              <strong>difusión</strong> de información del Comité de Cafeteros del Cauca y sus comités municipales.
+            </p>
+          </div>
 
           <a className="hero-scroll" href="#cauca-cafetero" aria-label="Ir a la sección Cauca Cafetero">
             <span>Explorar el territorio</span>
