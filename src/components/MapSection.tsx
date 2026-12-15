@@ -1,8 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
-import { MapContainer, TileLayer, CircleMarker, Tooltip, ZoomControl, useMap } from 'react-leaflet'
-import type { LatLngExpression } from 'leaflet'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { MapContainer, TileLayer, Marker, Tooltip, ZoomControl, GeoJSON, useMap } from 'react-leaflet'
+import { divIcon, type LatLngExpression } from 'leaflet'
+import { PiCoffeeBeanFill } from 'react-icons/pi'
 import { metricLabels, metricUnits, type MetricKey, type Municipio } from '../data/municipios'
+import caucaGeo from '../data/cauca.json'
 
 type Props = {
   municipios: Municipio[]
@@ -21,13 +24,40 @@ function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t
 }
 
-// Interpolate between a light tint and the brand primary for the "intensity" scale.
-// low -> pale warm, high -> deep primary red.
-function colorFor(t: number): string {
-  const r = Math.round(lerp(242, 126, t))
-  const g = Math.round(lerp(217, 1, t))
-  const b = Math.round(lerp(201, 23, t))
+const COFFEE_LIGHT = { r: 152, g: 90, b: 48 } // min: roast medio (contrasta en el mapa)
+const COFFEE_DARK = { r: 74, g: 45, b: 28 } // max: café tostado intenso
+
+// Coffee intensity scale: medium roast -> deep roasted coffee.
+function coffeeColorFor(t: number): string {
+  const r = Math.round(lerp(COFFEE_LIGHT.r, COFFEE_DARK.r, t))
+  const g = Math.round(lerp(COFFEE_LIGHT.g, COFFEE_DARK.g, t))
+  const b = Math.round(lerp(COFFEE_LIGHT.b, COFFEE_DARK.b, t))
   return `rgb(${r}, ${g}, ${b})`
+}
+
+const COFFEE_DARK_HEX = '#4A2D1C'
+
+function beanIcon(color: string, size: number, hovered: boolean) {
+  const px = hovered ? size + 6 : size
+  const html = renderToStaticMarkup(
+    <PiCoffeeBeanFill
+      style={{
+        color,
+        width: '100%',
+        height: '100%',
+        filter: hovered
+          ? 'drop-shadow(0 2px 4px rgba(31,31,31,0.35))'
+          : 'drop-shadow(0 1px 2px rgba(31,31,31,0.2))',
+      }}
+    />,
+  )
+  return divIcon({
+    html,
+    className: `coffee-bean-icon${hovered ? ' is-hovered' : ''}`,
+    iconSize: [px, px],
+    iconAnchor: [px / 2, px / 2],
+    tooltipAnchor: [0, -(px / 2) + 2],
+  })
 }
 
 function formatMetricValue(metric: MetricKey, value: number): string {
@@ -122,9 +152,9 @@ export default function MapSection({ municipios, activeMetric, onSelect, height 
     return (value - min) / (max - min)
   }
 
-  const getRadius = (value: number) => {
+  const getSize = (value: number) => {
     const t = getT(value)
-    return lerp(7, 26, t)
+    return Math.round(lerp(20, 44, t))
   }
 
   // Close dropdown on outside click
@@ -325,23 +355,29 @@ export default function MapSection({ municipios, activeMetric, onSelect, height 
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           <ZoomControl position="bottomright" />
+          <GeoJSON
+            data={caucaGeo as any}
+            style={{
+              color: COFFEE_DARK_HEX,
+              weight: 2,
+              fillColor: COFFEE_DARK_HEX,
+              fillOpacity: 0.1,
+              interactive: false,
+            }}
+          />
 
           {visibleMunicipios.map((m) => {
             const value = m[activeMetric] as number
             const t = getT(value)
-            const radius = getRadius(value)
+            const size = getSize(value)
             const isHovered = hovered === m.municipio
+            const icon = beanIcon(coffeeColorFor(t), size, isHovered)
             return (
-              <CircleMarker
+              <Marker
                 key={m.municipio}
-                center={[m.lat, m.lng]}
-                radius={isHovered ? radius + 3 : radius}
-                pathOptions={{
-                  color: '#7E0117',
-                  weight: isHovered ? 2 : 1,
-                  fillColor: colorFor(t),
-                  fillOpacity: isHovered ? 0.95 : 0.78,
-                }}
+                position={[m.lat, m.lng]}
+                icon={icon}
+                zIndexOffset={isHovered ? 1000 : 0}
                 eventHandlers={{
                   mouseover: () => setHovered(m.municipio),
                   mouseout: () => setHovered(null),
@@ -350,14 +386,14 @@ export default function MapSection({ municipios, activeMetric, onSelect, height 
               >
                 <Tooltip
                   direction="bottom"
-                  offset={[0, radius + 2]}
+                  offset={[0, 2]}
                   opacity={1}
                   permanent
                   className="municipio-label"
                 >
                   <span className="municipio-label-text">{m.municipio}</span>
                 </Tooltip>
-              </CircleMarker>
+              </Marker>
             )
           })}
         </MapContainer>
@@ -401,7 +437,7 @@ export default function MapSection({ municipios, activeMetric, onSelect, height 
       </div>
 
       <p className="map-footnote">
-        El tama?o y el color de cada burbuja reflejan el valor del indicador seleccionado.
+        El tamaño y el color de cada grano reflejan el valor del indicador seleccionado.
       </p>
     </div>
   )
