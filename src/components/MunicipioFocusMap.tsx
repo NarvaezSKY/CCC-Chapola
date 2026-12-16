@@ -21,7 +21,7 @@ type Props = {
   height?: number
 }
 
-const COFFEE_DARK = '#4A2D1C'
+const COFFEE_DARK = '#73321C'
 
 function beanIcon(size: number) {
   const html = renderToStaticMarkup(

@@ -1,14 +1,16 @@
 :root {
   --color-primary: #7E0117;
   --color-primary-dark: #5B0111;
-  --color-coffee: #8B5E3C;
-  --color-nature: #2E7D32;
+  --color-red-corp: #D3163B;
+  --color-coffee: #73321C;
+  --color-nature: #006845;
+  --color-yellow: #EBA607;
   --color-background: #FFFFFF;
   --color-background-warm: #F7F4ED;
   --color-text: #1F1F1F;
   --color-border: #E5E5E5;
 
-  --font-display: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+  --font-display: 'Montserrat', 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-body: 'Source Sans 3', 'Segoe UI', system-ui, -apple-system, sans-serif;
 }
 

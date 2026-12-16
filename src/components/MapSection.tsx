@@ -10,6 +10,8 @@ import caucaGeo from '../data/cauca.json'
 type Props = {
   municipios: Municipio[]
   activeMetric: MetricKey
+  onMetricChange: (metric: MetricKey) => void
+  metricOptions: MetricKey[]
   onSelect: (m: Municipio) => void
   height?: number
   onExpand?: () => void
@@ -24,10 +26,10 @@ function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t
 }
 
-const COFFEE_LIGHT = { r: 152, g: 90, b: 48 } // min: roast medio (contrasta en el mapa)
-const COFFEE_DARK = { r: 74, g: 45, b: 28 } // max: café tostado intenso
+const COFFEE_LIGHT = { r: 186, g: 122, b: 74 } // min: café claro (contrasta en el mapa)
+const COFFEE_DARK = { r: 115, g: 50, b: 28 } // max: Café Bebida #73321C
 
-// Coffee intensity scale: medium roast -> deep roasted coffee.
+// Coffee intensity scale: light roast -> Café Bebida.
 function coffeeColorFor(t: number): string {
   const r = Math.round(lerp(COFFEE_LIGHT.r, COFFEE_DARK.r, t))
   const g = Math.round(lerp(COFFEE_LIGHT.g, COFFEE_DARK.g, t))
@@ -35,7 +37,7 @@ function coffeeColorFor(t: number): string {
   return `rgb(${r}, ${g}, ${b})`
 }
 
-const COFFEE_DARK_HEX = '#4A2D1C'
+const COFFEE_DARK_HEX = '#73321C'
 
 function beanIcon(color: string, size: number, hovered: boolean) {
   const px = hovered ? size + 6 : size
@@ -112,7 +114,16 @@ function MapViewController({
   return null
 }
 
-export default function MapSection({ municipios, activeMetric, onSelect, height = 540, onExpand, showExpandButton }: Props) {
+export default function MapSection({
+  municipios,
+  activeMetric,
+  onMetricChange,
+  metricOptions,
+  onSelect,
+  height = 540,
+  onExpand,
+  showExpandButton,
+}: Props) {
   const [hovered, setHovered] = useState<string | null>(null)
   const [filter, setFilter] = useState<string>('all')
   const [query, setQuery] = useState('')
@@ -180,6 +191,10 @@ export default function MapSection({ municipios, activeMetric, onSelect, height 
     setQuery(name === 'all' ? '' : name)
     setOpen(false)
     setActiveIndex(-1)
+    if (name !== 'all') {
+      const m = municipios.find((x) => x.municipio === name)
+      if (m) onSelect(m)
+    }
   }
 
   const clearFilter = () => {
@@ -237,99 +252,125 @@ export default function MapSection({ municipios, activeMetric, onSelect, height 
 
   return (
     <div className="map-wrap">
-      <div className="map-filter">
-        <label className="map-filter-label" htmlFor={`municipio-search-${listId}`}>
-          Municipio
-        </label>
-        <div className="map-search-combo" ref={comboRef}>
-          <div className="map-search-input-wrap">
-            <span className="map-search-icon" aria-hidden="true">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.6" />
-                <path d="M16.2 16.2 21 21" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-              </svg>
-            </span>
-            <input
-              id={`municipio-search-${listId}`}
-              ref={inputRef}
-              type="text"
-              className="map-search-input"
-              placeholder="Buscar municipio..."
-              value={query}
-              onChange={(e) => handleInputChange(e.target.value)}
-              onFocus={() => setOpen(true)}
-              onKeyDown={handleKeyDown}
-              role="combobox"
-              aria-expanded={open}
-              aria-controls={`municipio-list-${listId}`}
-              aria-autocomplete="list"
-              aria-activedescendant={
-                activeIndex === 0
-                  ? `municipio-opt-all-${listId}`
-                  : activeIndex > 0 && filteredMunicipios[activeIndex - 1]
-                    ? `municipio-opt-${listId}-${activeIndex - 1}`
-                    : undefined
-              }
-              autoComplete="off"
-            />
-            {showClear && (
-              <button
-                type="button"
-                className="map-search-clear"
-                onClick={clearFilter}
-                aria-label="Limpiar b?squeda"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <div className="map-controls">
+        <div className="map-filter">
+          <label className="map-filter-label" htmlFor={`municipio-search-${listId}`}>
+            Municipio
+          </label>
+          <div className="map-search-combo" ref={comboRef}>
+            <div className="map-search-input-wrap">
+              <span className="map-search-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                  <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.6" />
+                  <path d="M16.2 16.2 21 21" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
                 </svg>
-              </button>
+              </span>
+              <input
+                id={`municipio-search-${listId}`}
+                ref={inputRef}
+                type="text"
+                className="map-search-input"
+                placeholder="Buscar municipio..."
+                value={query}
+                onChange={(e) => handleInputChange(e.target.value)}
+                onFocus={() => setOpen(true)}
+                onKeyDown={handleKeyDown}
+                role="combobox"
+                aria-expanded={open}
+                aria-controls={`municipio-list-${listId}`}
+                aria-autocomplete="list"
+                aria-activedescendant={
+                  activeIndex === 0
+                    ? `municipio-opt-all-${listId}`
+                    : activeIndex > 0 && filteredMunicipios[activeIndex - 1]
+                      ? `municipio-opt-${listId}-${activeIndex - 1}`
+                      : undefined
+                }
+                autoComplete="off"
+              />
+              {showClear && (
+                <button
+                  type="button"
+                  className="map-search-clear"
+                  onClick={clearFilter}
+                  aria-label="Limpiar búsqueda"
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                  </svg>
+                </button>
+              )}
+            </div>
+
+            {open && (
+              <ul className="map-search-list" id={`municipio-list-${listId}`} role="listbox">
+                <li
+                  id={`municipio-opt-all-${listId}`}
+                  role="option"
+                  aria-selected={filter === 'all'}
+                  className={`map-search-option ${filter === 'all' ? 'is-selected' : ''} ${activeIndex === 0 ? 'is-active' : ''}`}
+                  onMouseDown={(e) => { e.preventDefault(); selectMunicipio('all') }}
+                  onMouseEnter={() => setActiveIndex(0)}
+                >
+                  <span className="map-search-option-name">Todos los municipios</span>
+                  <span className="map-search-option-count">{municipios.length}</span>
+                </li>
+                {filteredMunicipios.length === 0 ? (
+                  <li className="map-search-empty" aria-live="polite">
+                    No se encontraron municipios
+                  </li>
+                ) : (
+                  filteredMunicipios.map((m, idx) => {
+                    const optionIndex = idx + 1
+                    const isSelected = filter === m.municipio
+                    return (
+                      <li
+                        key={m.municipio}
+                        id={`municipio-opt-${listId}-${idx}`}
+                        role="option"
+                        aria-selected={isSelected}
+                        className={`map-search-option ${isSelected ? 'is-selected' : ''} ${activeIndex === optionIndex ? 'is-active' : ''}`}
+                        onMouseDown={(e) => { e.preventDefault(); selectMunicipio(m.municipio) }}
+                        onMouseEnter={() => setActiveIndex(optionIndex)}
+                      >
+                        <span className="map-search-option-name">{m.municipio}</span>
+                      </li>
+                    )
+                  })
+                )}
+              </ul>
             )}
           </div>
-
-          {open && (
-            <ul className="map-search-list" id={`municipio-list-${listId}`} role="listbox">
-              <li
-                id={`municipio-opt-all-${listId}`}
-                role="option"
-                aria-selected={filter === 'all'}
-                className={`map-search-option ${filter === 'all' ? 'is-selected' : ''} ${activeIndex === 0 ? 'is-active' : ''}`}
-                onMouseDown={(e) => { e.preventDefault(); selectMunicipio('all') }}
-                onMouseEnter={() => setActiveIndex(0)}
-              >
-                <span className="map-search-option-name">Todos los municipios</span>
-                <span className="map-search-option-count">{municipios.length}</span>
-              </li>
-              {filteredMunicipios.length === 0 ? (
-                <li className="map-search-empty" aria-live="polite">
-                  No se encontraron municipios
-                </li>
-              ) : (
-                filteredMunicipios.map((m, idx) => {
-                  const optionIndex = idx + 1
-                  const isSelected = filter === m.municipio
-                  return (
-                    <li
-                      key={m.municipio}
-                      id={`municipio-opt-${listId}-${idx}`}
-                      role="option"
-                      aria-selected={isSelected}
-                      className={`map-search-option ${isSelected ? 'is-selected' : ''} ${activeIndex === optionIndex ? 'is-active' : ''}`}
-                      onMouseDown={(e) => { e.preventDefault(); selectMunicipio(m.municipio) }}
-                      onMouseEnter={() => setActiveIndex(optionIndex)}
-                    >
-                      <span className="map-search-option-name">{m.municipio}</span>
-                    </li>
-                  )
-                })
-              )}
-            </ul>
+          {filter !== 'all' && (
+            <button type="button" className="map-filter-clear" onClick={clearFilter}>
+              Ver todos
+            </button>
           )}
         </div>
-        {filter !== 'all' && (
-          <button type="button" className="map-filter-clear" onClick={clearFilter}>
-            Ver todos
-          </button>
-        )}
+
+        <div className="metric-control">
+          <label className="metric-label" htmlFor={`metric-select-${listId}`}>
+            Indicador
+          </label>
+          <div className="select-wrap">
+            <select
+              id={`metric-select-${listId}`}
+              className="metric-select"
+              value={activeMetric}
+              onChange={(e) => onMetricChange(e.target.value as MetricKey)}
+            >
+              {metricOptions.map((key) => (
+                <option key={key} value={key}>
+                  {metricLabels[key]}
+                </option>
+              ))}
+            </select>
+            <span className="select-caret" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"/></svg>
+            </span>
+          </div>
+          <span className="metric-hint">{municipios.length} municipios</span>
+        </div>
       </div>
 
       <div className="map-canvas" style={{ minHeight: height, height }}>
