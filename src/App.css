@@ -270,26 +270,27 @@
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: 36px;
-  padding: 16px 32px 14px;
-  color: #2d1a12;
+  padding: 20px 40px 18px;
+  color: var(--color-nature);
   background: rgba(247, 244, 237, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--color-nature);
   border-radius: 999px;
   text-decoration: none;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   box-shadow: 0 8px 22px rgba(31, 31, 31, 0.1);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  transition: color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+  transition: color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
 }
 
 .hero-scroll:hover {
-  color: var(--color-primary);
+  color: #004f35;
+  border-color: #004f35;
   background: rgba(247, 244, 237, 0.9);
   box-shadow: 0 12px 28px rgba(31, 31, 31, 0.14);
   transform: translateY(-2px);
