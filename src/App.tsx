@@ -16,18 +16,19 @@ const METRIC_OPTIONS: MetricKey[] = [
 ]
 
 
-type PageKey = 'cifras' | 'comites-municipales' | 'alianzas'
+type PageKey = 'cifras' | 'comites-municipales' | 'alianzas' | 'modulo-1' | 'modulo-2'
 
 type MenuItem =
   | { key: PageKey; label: string; kind: 'page' }
   | { key: string; label: string; kind: 'link'; href: string }
 
 const MENU_ITEMS: MenuItem[] = [
-  { key: 'cifras', label: 'Cifras del Cauca', kind: 'page' },
   { key: 'quienes-somos', label: 'Quienes Somos', kind: 'link', href: 'https://cauca.federaciondecafeteros.org/quienes-somos/' },
-  { key: 'comites-municipales', label: 'Comités Municipales', kind: 'page' },
   { key: 'corresponsales', label: 'Corresponsales Cafeteros', kind: 'link', href: 'https://docs.google.com/forms/d/e/1FAIpQLSc26pdb-eoo-bx7lYS1ZHB_W7BdQpPDzX-Iqw88tzOVXtDDeQ/viewform?pli=1' },
+  { key: 'comites-municipales', label: 'Comités Municipales', kind: 'page' },
   { key: 'alianzas', label: 'Alianzas y Proyectos', kind: 'page' },
+  { key: 'modulo-1', label: 'Módulo 1', kind: 'page' },
+  { key: 'modulo-2', label: 'Módulo 2', kind: 'page' },
 ]
 
 const CAUCA_STATS: { label: string; value: string; icon: 'people' | 'home' | 'area' | 'sprout' | 'old' | 'traditional' | 'calendar' | 'age' | 'density' | 'resistant' | 'women' | 'money' | 'jobs' | 'municipios' | 'sacks' }[] = [
@@ -91,6 +92,7 @@ export default function App() {
   const [selected, setSelected] = useState<Municipio | null>(null)
   const [mapExpanded, setMapExpanded] = useState(false)
   const [activePage, setActivePage] = useState<PageKey>('cifras')
+  const [pendingScrollToCifras, setPendingScrollToCifras] = useState(false)
 
   const hero = useReveal<HTMLElement>()
   const about = useReveal<HTMLParagraphElement>()
@@ -120,6 +122,16 @@ export default function App() {
       document.body.style.overflow = prev
     }
   }, [mapExpanded, selected])
+
+  useEffect(() => {
+    if (activePage === 'cifras' && pendingScrollToCifras) {
+      const id = window.requestAnimationFrame(() => {
+        document.getElementById('cauca-cafetero')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        setPendingScrollToCifras(false)
+      })
+      return () => window.cancelAnimationFrame(id)
+    }
+  }, [activePage, pendingScrollToCifras])
 
   return (
     <div className="app">
@@ -190,12 +202,25 @@ export default function App() {
             </p>
           </div>
 
-          <a className="hero-scroll" href="#cauca-cafetero" aria-label="Ir a la sección Cauca Cafetero">
-            <span>Explorar el territorio</span>
+          <button
+            type="button"
+            className="hero-scroll"
+            aria-label="Ir a Cifras del Cauca"
+            onClick={() => {
+              if (activePage === 'cifras') {
+                document.getElementById('cauca-cafetero')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                return
+              }
+              setPendingScrollToCifras(true)
+              setActivePage('cifras')
+            }}
+          >
+            <span className="hero-scroll-label">Explorar el territorio</span>
+            <span className="hero-scroll-hint">Haz click aqui para verificar las <strong>cifras</strong> del Cauca</span>
             <svg className="hero-scroll-arrow" width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
             </svg>
-          </a>
+          </button>
         </div>
       </section>
 
@@ -321,7 +346,7 @@ export default function App() {
           <div className="page-placeholder-inner">
             <p className="page-placeholder-kicker">Módulo informativo</p>
             <h2 className="page-placeholder-title">
-              {activePage === 'comites-municipales' ? 'Comités Municipales' : 'Alianzas y Proyectos'}
+              {MENU_ITEMS.find((p) => p.kind === 'page' && p.key === activePage)?.label ?? 'Sección'}
             </h2>
             <div className="page-placeholder-card" role="status" aria-live="polite">
               <span className="page-placeholder-badge">En desarrollo</span>
